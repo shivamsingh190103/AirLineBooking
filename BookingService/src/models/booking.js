@@ -27,7 +27,7 @@ module.exports = (sequelize, DataTypes) => {
       type:DataTypes.ENUM,
       allowNull:false,
       values:['INProcess','Booked','Cancelled'],
-      defaultValue:'InProcess'
+      defaultValue:'INProcess'
     },
     noOfSeats:{
       type:DataTypes.INTEGER,

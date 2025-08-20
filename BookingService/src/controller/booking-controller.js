@@ -9,7 +9,12 @@ const create =async (req,res)=>{
 
         
 
-        const response = await bookingService.createBooking(req.body)
+        // Ensure userId from gateway is included
+        const payload = { ...req.body }
+        if (!payload.userId && req.headers['x-user-id']) {
+            payload.userId = Number(req.headers['x-user-id'])
+        }
+        const response = await bookingService.createBooking(payload)
         console.log("From Booking Controller",response)
         return res.status(StatusCodes.OK).json({
             message:'successfully created booking',

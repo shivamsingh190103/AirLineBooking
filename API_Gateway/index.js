@@ -17,6 +17,8 @@ const limiter = rateLimit({
 
 app.use(limiter)
 app.use(morgan('combined'))
+app.use(express.json())
+app.use(express.urlencoded({ extended: true }))
 
 // app.use('/bookingservice',async(req,res,next)=>{
 //     console.log(req.headers['x-access-token'])
@@ -43,8 +45,11 @@ app.use('/bookingservice', async (req, res, next) => {
 
         console.log('AuthService Response:', response.data);
 
-        // Attach user ID to request if needed
-        req.userId = response.data.data;
+        // Attach user ID to request body for downstream service
+        req.headers['x-user-id'] = response.data.data;
+        if (typeof req.body === 'object' && req.body) {
+            req.body.userId = response.data.data;
+        }
 
         if(response.data.success){
             next();
@@ -66,7 +71,31 @@ app.use('/bookingservice', async (req, res, next) => {
 
 
 
-app.use('/bookingservice',createProxyMiddleware({target:'http://localhost:3002/',changeOrigin:true}))
+app.use('/bookingservice',createProxyMiddleware({
+    target:'http://localhost:3002/',
+    changeOrigin:true,
+    pathRewrite: {
+        '^/bookingservice': ''
+    }
+}))
+
+// Proxy auth service
+app.use('/auth', createProxyMiddleware({
+    target: 'http://localhost:3000/',
+    changeOrigin: true,
+    pathRewrite: {
+        '^/auth': ''
+    }
+}))
+
+// Proxy flight/search service
+app.use('/flightservice', createProxyMiddleware({
+    target: 'http://localhost:3001/',
+    changeOrigin: true,
+    pathRewrite: {
+        '^/flightservice': ''
+    }
+}))
 
 app.get('/home',(req,res)=>{
     return res.json({
